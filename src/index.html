@@ -3,18 +3,23 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#090b11" />
     <title>ZainiPDF — Online PDF Editor</title>
     <link rel="icon" href="./logo.svg" />
     <link rel="stylesheet" href="./style.css" />
   </head>
-  <body>
+  <body class="dark">
     <header>
       <button id="home" aria-label="ZainiPDF home">
         <img src="./logo.svg" width="32" alt="" />Zaini<span>PDF</span>
       </button>
       <div class="grow" id="filename"></div>
       <button id="help"><i data-lucide="circle-help"></i>How it works</button>
-      <button id="theme" aria-label="Toggle dark mode">
+      <button
+        id="theme"
+        aria-label="Toggle color theme"
+        title="Toggle color theme"
+      >
         <i data-lucide="moon"></i>
       </button>
       <button
@@ -27,41 +32,54 @@
       </button>
     </header>
     <main>
-      <h1>
-        Edit your
-        <span
-          >PDF<svg viewBox="0 0 140 14">
-            <path
-              d="M3 11Q56 -2 136 6"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="5"
-              stroke-linecap="round"
-            /></svg
-        ></span>
-      </h1>
-      <p>Replace text, highlight, draw, and sign — right in your browser.</p>
-      <section id="drop">
-        <img src="./folder.svg" width="220" alt="" />
-        <h2>Drop your PDF here</h2>
-        <button id="choose" class="primary" disabled>
-          <i data-lucide="upload"></i>Choose PDF
-        </button>
-        <button id="sample" disabled>
-          <i data-lucide="file-text"></i>Try a sample PDF<i
-            data-lucide="arrow-right"
-          ></i>
-        </button>
-      </section>
-      <p id="startup" role="status">
-        Loading editor… If this does not disappear, refresh or check that the
-        built website is deployed.
-      </p>
-      <noscript><p>Enable JavaScript to edit PDFs.</p></noscript>
-      <small
-        ><i data-lucide="lock-keyhole"></i> Your files stay on your
-        device</small
-      >
+      <div class="hero-content">
+        <h1>
+          Edit your <span>PDF<span class="heading-period">.</span></span>
+        </h1>
+        <p class="hero-description">
+          Replace text, highlight, draw and sign. Keep the formatting and make
+          the document yours.
+        </p>
+        <section id="drop" aria-label="Open a PDF">
+          <div class="drop-intro">
+            <div class="drop-icon"><i data-lucide="file-text"></i></div>
+            <div>
+              <h2>Drop your PDF here</h2>
+              <p>Or select a file from your device.</p>
+            </div>
+          </div>
+          <button id="choose" class="primary" disabled>
+            <i data-lucide="upload"></i>Choose PDF<i
+              data-lucide="arrow-right"
+            ></i>
+          </button>
+          <button id="sample" disabled>
+            <i data-lucide="file-text"></i>Try a sample PDF<i
+              data-lucide="arrow-right"
+            ></i>
+          </button>
+        </section>
+        <p id="startup" role="status">
+          Loading editor… If this does not disappear, refresh or check that the
+          built website is deployed.
+        </p>
+        <noscript><p>Enable JavaScript to edit PDFs.</p></noscript>
+        <div class="privacy">
+          <i data-lucide="lock-keyhole"></i
+          ><span>Your files stay on your device.</span>
+        </div>
+      </div>
+      <div class="hero-visual" aria-hidden="true">
+        <div class="visual-shell">
+          <div class="visual-image"></div>
+          <div class="visual-grid"></div>
+          <div class="visual-frame"></div>
+          <div class="visual-crosshair"></div>
+          <div class="visual-scan"></div>
+        </div>
+        <div class="visual-rail visual-rail-top"></div>
+        <div class="visual-rail visual-rail-bottom"></div>
+      </div>
     </main>
     <input hidden type="file" accept=".pdf,application/pdf" />
     <section id="editor" hidden>
