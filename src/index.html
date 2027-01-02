@@ -2,10 +2,21 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
     <meta name="theme-color" content="#090b11" />
     <title>ZainiPDF — Online PDF Editor</title>
     <link rel="icon" href="./logo.svg" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="./icons/icon-180.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta
+      name="apple-mobile-web-app-status-bar-style"
+      content="black-translucent"
+    />
+    <meta name="apple-mobile-web-app-title" content="ZainiPDF" />
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body class="dark">
@@ -28,7 +39,8 @@
         id="save"
         hidden
       >
-        <i data-lucide="download"></i>Download
+        <i data-lucide="download"></i><span class="desktop-label">Download</span
+        ><span class="mobile-label">Export</span>
       </button>
     </header>
     <main>
@@ -64,6 +76,20 @@
           built website is deployed.
         </p>
         <noscript><p>Enable JavaScript to edit PDFs.</p></noscript>
+        <div class="app-actions">
+          <button id="install-app" type="button" hidden>
+            <i data-lucide="smartphone"></i>Install app
+          </button>
+          <button id="app-update" type="button" hidden>
+            <i data-lucide="refresh-cw"></i>Update app
+          </button>
+          <span
+            id="offline-status"
+            role="status"
+            aria-live="polite"
+            hidden
+          ></span>
+        </div>
         <div class="privacy">
           <i data-lucide="lock-keyhole"></i
           ><span>Your files stay on your device.</span>
@@ -83,25 +109,34 @@
     </main>
     <input hidden type="file" accept=".pdf,application/pdf" />
     <section id="editor" hidden>
-      <nav>
-        <button data-tool="edit">
-          <i data-lucide="text-cursor-input"></i>Edit text
-        </button>
-        <button data-tool="text"><i data-lucide="type"></i>Add text</button>
-        <button data-tool="highlight">
-          <i data-lucide="highlighter"></i>Highlight
-        </button>
-        <button data-tool="draw"><i data-lucide="pencil"></i>Draw</button>
-        <button data-tool="sign"><i data-lucide="signature"></i>Sign</button>
-        <button data-tool="cover"><i data-lucide="eraser"></i>Whiteout</button>
-        <input
-          type="color"
-          value="#211c38"
-          title="Ink color"
-          aria-label="Ink color"
-        />
-        <button id="undo" title="Undo"><i data-lucide="undo-2"></i></button>
-        <button id="redo" title="Redo"><i data-lucide="redo-2"></i></button>
+      <nav aria-label="PDF editor tools">
+        <div class="tools-main">
+          <button data-tool="edit">
+            <i data-lucide="text-cursor-input"></i>Edit text
+          </button>
+          <button data-tool="text"><i data-lucide="type"></i>Add text</button>
+          <button data-tool="highlight">
+            <i data-lucide="highlighter"></i>Highlight
+          </button>
+          <button data-tool="draw"><i data-lucide="pencil"></i>Draw</button>
+          <button data-tool="sign"><i data-lucide="signature"></i>Sign</button>
+          <button data-tool="cover">
+            <i data-lucide="eraser"></i>Whiteout
+          </button>
+        </div>
+        <div class="tools-secondary">
+          <button data-tool="pan" title="Move around the page">
+            <i data-lucide="hand"></i>Pan
+          </button>
+          <input
+            type="color"
+            value="#211c38"
+            title="Ink color"
+            aria-label="Ink color"
+          />
+          <button id="undo" title="Undo"><i data-lucide="undo-2"></i></button>
+          <button id="redo" title="Redo"><i data-lucide="redo-2"></i></button>
+        </div>
       </nav>
       <div id="hint"></div>
       <div id="view">
@@ -137,6 +172,44 @@
         the original styling and uses a matching installed font when available.
       </p>
       <button class="primary">Got it</button>
+    </dialog>
+    <dialog id="install-info" aria-labelledby="install-title">
+      <h2 id="install-title">Install ZainiPDF</h2>
+      <p>
+        Keep ZainiPDF on your home screen and edit PDFs without a connection
+        after the offline files are ready.
+      </p>
+      <div class="install-step">
+        <i data-lucide="smartphone"></i>
+        <div>
+          <strong>Android</strong>
+          <p>
+            Open your browser menu and select Install app or Add to Home screen.
+          </p>
+        </div>
+      </div>
+      <div class="install-step">
+        <i data-lucide="share-2"></i>
+        <div>
+          <strong>iPhone / iPad</strong>
+          <p>Open this site in Safari, tap Share, then Add to Home Screen.</p>
+        </div>
+      </div>
+      <button class="primary" id="install-close" type="button">Got it</button>
+    </dialog>
+    <dialog id="export-info" aria-labelledby="export-title">
+      <h2 id="export-title">Export PDF</h2>
+      <p id="export-name"></p>
+      <p id="export-error" role="alert" hidden></p>
+      <div class="export-actions">
+        <button class="primary" id="export-download" type="button">
+          <i data-lucide="download"></i>Save PDF
+        </button>
+        <button id="export-share" type="button" hidden>
+          <i data-lucide="share-2"></i>Share or save to Files
+        </button>
+        <button id="export-close" type="button">Done</button>
+      </div>
     </dialog>
     <dialog id="entry">
       <form>
