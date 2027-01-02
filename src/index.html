@@ -115,19 +115,49 @@
       </p>
       <p>
         3. Download your copy before leaving. Edited pages become images, so
-        their text, links and forms lose interactivity. Replacement text uses a
-        substitute font.
+        their text, links and forms lose interactivity. Text replacement detects
+        the original styling and uses a matching installed font when available.
       </p>
       <button class="primary">Got it</button>
     </dialog>
     <dialog id="entry">
       <form>
         <h2>Edit text</h2>
-        <input required aria-label="Text" type="text" /><label
-          >Size
-          <input type="number" required min="1" max="500" step="any" /></label
-        ><button type="button">Cancel</button
-        ><button class="primary">Apply</button>
+        <input required aria-label="Text" type="text" />
+        <div class="text-format">
+          <label class="font-control"
+            >Font
+            <select id="text-family" aria-label="Font family"></select>
+          </label>
+          <label
+            >Size <input type="number" required min="1" max="500" step="any"
+          /></label>
+          <button
+            type="button"
+            id="text-bold"
+            aria-label="Bold"
+            aria-pressed="false"
+            title="Bold"
+          >
+            <strong>B</strong>
+          </button>
+          <button
+            type="button"
+            id="text-italic"
+            aria-label="Italic"
+            aria-pressed="false"
+            title="Italic"
+          >
+            <em>I</em>
+          </button>
+          <label class="text-color-label"
+            >Color <input type="color" id="text-color" aria-label="Text color"
+          /></label>
+        </div>
+        <div class="entry-actions">
+          <button type="button" id="entry-cancel">Cancel</button>
+          <button class="primary" type="submit">Apply</button>
+        </div>
       </form>
     </dialog>
     <output role="status" aria-live="polite" hidden></output>

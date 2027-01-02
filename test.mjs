@@ -1,5 +1,5 @@
 import { chromium } from "playwright-core";
-import { PDFDocument } from "pdf-lib";
+import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { resolve, extname } from "node:path";
@@ -51,9 +51,32 @@ function monitor(p) {
   });
 }
 const original = await PDFDocument.create();
-original
-  .addPage([612, 792])
-  .drawText("Uploaded document", { x: 50, y: 700, size: 22 });
+const testPage = original.addPage([612, 792]);
+const bold = await original.embedFont(StandardFonts.HelveticaBold);
+const italic = await original.embedFont(StandardFonts.TimesRomanBoldItalic);
+const regular = await original.embedFont(StandardFonts.Courier);
+testPage.drawText("Uploaded document", {
+  x: 50,
+  y: 700,
+  size: 22,
+  font: bold,
+  color: rgb(0, 0, 0),
+});
+testPage.drawRectangle({
+  x: 46,
+  y: 626,
+  width: 360,
+  height: 38,
+  color: rgb(0.9, 0.95, 1),
+});
+testPage.drawText("Colored italic text", {
+  x: 50,
+  y: 639,
+  size: 23,
+  font: italic,
+  color: rgb(0.14, 0.32, 0.68),
+});
+testPage.drawText("Regular mono", { x: 50, y: 585, size: 18, font: regular });
 original.addPage([612, 792]);
 const file = {
   name: "user-document.pdf",
@@ -79,8 +102,30 @@ try {
   await (await chooser).setFiles(file);
   await p.waitForSelector("#paper");
   await p.click('#targets button[title="Uploaded document"]');
+  assert.equal(
+    await p.getAttribute("#text-bold", "aria-pressed"),
+    "true",
+    "bold detected",
+  );
+  assert.equal(await p.getAttribute("#text-italic", "aria-pressed"), "false");
+  assert.equal(await p.locator("#text-color").inputValue(), "#000000");
+  assert.match(
+    await p.locator("#text-family option:checked").innerText(),
+    /Arial/,
+  );
+  assert.equal(await p.locator("[type=number]").inputValue(), "22");
   await p.fill("[type=text]", "Edited document");
+  assert.equal(
+    await p
+      .locator("[type=text]")
+      .evaluate((e) => getComputedStyle(e).fontWeight),
+    "700",
+  );
   await p.click("form .primary");
+  assert.equal(
+    await p.getAttribute('[title="Edited document"]', "data-weight"),
+    "700",
+  );
   await p.click("#undo");
   await p.click("#redo");
   await p.waitForSelector('[title="Edited document"]');
@@ -88,6 +133,76 @@ try {
   await p.waitForSelector('#page:text("2 / 2")');
   await p.click("#prev");
   await p.waitForSelector('#page:text("1 / 2")');
+  assert.equal(
+    await p.locator('[title="Uploaded document"]').count(),
+    0,
+    "old text target stays replaced after navigation",
+  );
+  assert.equal(
+    await p.getAttribute('[title="Edited document"]', "data-weight"),
+    "700",
+  );
+  await p.click('[title="Colored italic text"]');
+  assert.equal(await p.getAttribute("#text-bold", "aria-pressed"), "true");
+  assert.equal(await p.getAttribute("#text-italic", "aria-pressed"), "true");
+  assert.match(
+    await p.locator("#text-family option:checked").innerText(),
+    /Times New Roman/,
+  );
+  const tint = await p.locator("#text-color").inputValue();
+  const rgb = [1, 3, 5].map((i) => parseInt(tint.slice(i, i + 2), 16));
+  assert(
+    rgb[2] > rgb[1] && rgb[1] > rgb[0] && Math.abs(rgb[2] - 173) < 20,
+    "blue ink preserved: " + tint,
+  );
+  assert.match(
+    await p.locator("[type=text]").evaluate((e) => e.style.background),
+    /rgb/,
+  );
+  await p.fill("[type=text]", "Changed italic text");
+  if (process.env.STYLE_SHOT)
+    await p.screenshot({ path: "../ZainiPDF-Typography.png" });
+  await p.click("form .primary");
+  assert.equal(
+    await p.getAttribute('[title="Changed italic text"]', "data-italic"),
+    "true",
+  );
+  await p.click('[title="Regular mono"]');
+  assert.equal(await p.getAttribute("#text-bold", "aria-pressed"), "false");
+  assert.match(
+    await p.locator("#text-family option:checked").innerText(),
+    /Courier New/,
+  );
+  await p.click("#entry-cancel");
+  // Check actual painted bold weight, not only the input control.
+  const countInk = () =>
+    p.locator("#paper canvas").evaluate((canvas) => {
+      const scale = canvas.width / 612;
+      const data = canvas
+        .getContext("2d")
+        .getImageData(
+          Math.floor(48 * scale),
+          Math.floor(65 * scale),
+          Math.ceil(230 * scale),
+          Math.ceil(34 * scale),
+        ).data;
+      let ink = 0;
+      for (let i = 0; i < data.length; i += 4) {
+        if (data[i] < 96 && data[i + 1] < 96 && data[i + 2] < 96) ink++;
+      }
+      return ink;
+    });
+  const boldInk = await countInk();
+  await p.click('[title="Edited document"]');
+  await p.click("#text-bold");
+  await p.click("form .primary");
+  const regularInk = await countInk();
+  assert(
+    boldInk > regularInk * 1.15,
+    `bold pixels ${boldInk}, regular pixels ${regularInk}`,
+  );
+  await p.click("#undo");
+  assert.equal(await countInk(), boldInk);
   const dl = p.waitForEvent("download");
   await p.click("#save");
   const exported = await readFile(await (await dl).path());
@@ -115,6 +230,27 @@ try {
   await mobile.waitForSelector("#paper");
   assert(await mobile.evaluate(() => document.body.scrollWidth <= innerWidth));
   assert(await mobile.locator('[data-tool="cover"]').isVisible());
+  const exportedInk = await mobile
+    .locator("#paper canvas")
+    .evaluate((canvas) => {
+      const scale = canvas.width / 612;
+      const data = canvas
+        .getContext("2d")
+        .getImageData(
+          Math.floor(48 * scale),
+          Math.floor(65 * scale),
+          Math.ceil(230 * scale),
+          Math.ceil(34 * scale),
+        ).data;
+      let ink = 0;
+      for (let i = 0; i < data.length; i += 4)
+        if (data[i] < 96 && data[i + 1] < 96 && data[i + 2] < 96) ink++;
+      return ink;
+    });
+  assert(
+    Math.abs(exportedInk - boldInk) / boldInk < 0.05,
+    "exported bold appearance matches the editor",
+  );
   // Drag and drop a real PDF and ensure the sample also opens.
   const drop = await browser.newPage();
   monitor(drop);
@@ -126,15 +262,13 @@ try {
       dt.items.add(
         new File([new Uint8Array(bytes)], name, { type: "application/pdf" }),
       );
-      document
-        .querySelector("#drop")
-        .dispatchEvent(
-          new DragEvent("drop", {
-            dataTransfer: dt,
-            bubbles: true,
-            cancelable: true,
-          }),
-        );
+      document.querySelector("#drop").dispatchEvent(
+        new DragEvent("drop", {
+          dataTransfer: dt,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
     },
     { bytes: Array.from(file.buffer), name: file.name },
   );
@@ -144,7 +278,7 @@ try {
   await drop.waitForSelector('[title="Project proposal"]');
   assert.deepEqual(errors, []);
   console.log(
-    "Passed: hosted under /ZainiPDF/, real file chooser, drag and drop, mobile upload, empty-file recovery, sample, text editing, undo/redo, navigation, PDF export.",
+    "Passed: hosted under /ZainiPDF/, real file chooser, drag and drop, mobile upload, empty-file recovery, sample, bold/italic/font family/colour preservation, undo/redo, navigation, PDF export.",
   );
 } finally {
   await browser.close();

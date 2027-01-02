@@ -21,6 +21,12 @@ import {
   ChevronRight,
 } from "lucide";
 import worker from "pdfjs-dist/legacy/build/pdf.worker.min.mjs?url";
+import {
+  detectTypography,
+  fontCSS,
+  fontChoices,
+  sampleAppearance,
+} from "./typography.js";
 
 const $ = (s) => document.querySelector(s);
 const icons = {
@@ -86,7 +92,11 @@ const paper = $("#paper"),
   ink = $("[type=color]"),
   entry = $("#entry"),
   field = $("[type=text]"),
-  size = $("[type=number]");
+  size = $("[type=number]"),
+  familySelect = $("#text-family"),
+  boldButton = $("#text-bold"),
+  italicButton = $("#text-italic"),
+  textColor = $("#text-color");
 const out = $("output");
 function setStatus(message, error = false) {
   out.textContent = message;
@@ -128,10 +138,11 @@ async function sample() {
   const doc = await lib.PDFDocument.create();
   for (const title of ["Project proposal", "Next steps"]) {
     const p = doc.addPage([612, 792]);
-    const write = (text, y, size, color = lib.rgb(0.12, 0.11, 0.22)) =>
-      p.drawText(text, { x: 58, y, size, color });
+    const bold = await doc.embedFont(lib.StandardFonts.HelveticaBold);
+    const write = (text, y, size, color = lib.rgb(0.12, 0.11, 0.22), font) =>
+      p.drawText(text, { x: 58, y, size, color, font });
     write("STUDIO   /   NORTH", 720, 15, lib.rgb(0.4, 0.22, 0.9));
-    write(title, 630, 38);
+    write(title, 630, 38, lib.rgb(0.12, 0.11, 0.22), bold);
     write("Prepared for ZainiPDF", 586, 19);
     write("Our goal is to make everyday documents easy to edit.", 504, 16);
     write("Select this line to replace it with your own words.", 476, 16);
@@ -251,7 +262,24 @@ async function load(n) {
     const [a, b, , , x, y] = reader.Util.transform(v.transform, item.transform);
     if (a <= 0 || Math.abs(b) > 0.01) continue;
     const font = Math.hypot(a, b);
-    lines.push({ x, y, w: item.width, font, text: item.str });
+    const face = p.commonObjs.has(item.fontName)
+      ? p.commonObjs.get(item.fontName)
+      : null;
+    const typography = detectTypography(face, text.styles?.[item.fontName]);
+    const fontHeight =
+      Math.hypot(
+        reader.Util.transform(v.transform, item.transform)[2],
+        reader.Util.transform(v.transform, item.transform)[3],
+      ) || font;
+    lines.push({
+      id: "line-" + lines.length,
+      x,
+      y,
+      w: item.width,
+      font: fontHeight,
+      text: item.str,
+      ...typography,
+    });
   }
   base = result;
   page = n;
@@ -308,18 +336,23 @@ function refresh() {
   ink.hidden = ["cover", "highlight"].includes(tool);
   targets.replaceChildren();
   if (tool === "edit") {
-    const current = new Map(lines.map((l) => [l, l]));
+    const current = new Map(lines.map((l) => [l.id, l]));
     for (const a of actions)
-      if (a.page === page && a.text) current.set(a.original || a, a);
+      if (a.page === page && a.text) current.set(a.id, a);
     for (const [key, l] of current) {
       const b = document.createElement("button");
       b.title = l.text;
+      b.dataset.weight = l.weight || 400;
+      b.dataset.italic = !!l.italic;
       const { width, height } = base.v;
       Object.assign(b.style, {
         left: (l.x / width) * 100 + "%",
-        top: ((l.y - l.font * 0.9) / height) * 100 + "%",
+        top: ((l.y - l.font * (l.ascent || 0.9)) / height) * 100 + "%",
         width: (l.w / width) * 100 + "%",
-        height: ((l.font * 1.12) / height) * 100 + "%",
+        height:
+          ((l.font * ((l.ascent || 0.9) + (l.descent || 0.23))) / height) *
+            100 +
+          "%",
       });
       b.onclick = () => input(l, key);
       targets.append(b);
@@ -340,33 +373,120 @@ $("#redo").onclick = () => {
   actions.push(future.pop());
   refresh();
 };
+let nextTextId = 0;
 function input(l, key) {
   $("#entry h2").textContent = key ? "Edit text" : "Add text";
   field.value = l.text || "";
   size.value = Math.round((l.font || 18) * 100) / 100;
+  const appearance = l.color
+    ? l
+    : key
+      ? sampleAppearance(base.c, base.scale, l)
+      : { color: ink.value, background: "#ffffff" };
+  const originalStyle = l.family
+    ? { family: l.family, label: l.familyLabel }
+    : fontChoices[0];
+  const choices = [
+    originalStyle,
+    ...fontChoices.filter((choice) => choice.family !== originalStyle.family),
+  ];
+  familySelect.replaceChildren(
+    ...choices.map(
+      (choice, i) =>
+        new Option(
+          choice.label + (i === 0 && key ? " (original)" : ""),
+          String(i),
+        ),
+    ),
+  );
+  familySelect.value = "0";
+  boldButton.setAttribute("aria-pressed", String((l.weight || 400) >= 600));
+  italicButton.setAttribute("aria-pressed", String(!!l.italic));
+  textColor.value = appearance.color;
+  const pressed = (button) => button.getAttribute("aria-pressed") === "true";
+  function selectedStyle() {
+    const choice = choices[Number(familySelect.value)] || choices[0];
+    const bold = pressed(boldButton);
+    const originalBold = (l.weight || 400) >= 600;
+    return {
+      family: choice.family,
+      familyLabel: choice.label,
+      weight: bold === originalBold ? l.weight || 400 : bold ? 700 : 400,
+      italic: pressed(italicButton),
+      color: textColor.value,
+      background: appearance.background,
+      ascent: l.ascent || 0.9,
+      descent: l.descent || 0.23,
+    };
+  }
+  function previewStyle() {
+    const style = selectedStyle();
+    field.style.fontFamily = style.family;
+    field.style.fontWeight = String(style.weight);
+    field.style.fontStyle = style.italic ? "italic" : "normal";
+    field.style.color = style.color;
+    field.style.background = style.background;
+  }
+  for (const button of [boldButton, italicButton]) {
+    button.onclick = () => {
+      button.setAttribute("aria-pressed", String(!pressed(button)));
+      previewStyle();
+    };
+  }
+  familySelect.onchange = textColor.oninput = previewStyle;
+  previewStyle();
   entry.showModal();
   field.select();
-  $("form").onsubmit = (e) => {
+  $("#entry form").onsubmit = (e) => {
     e.preventDefault();
     const font = +size.value,
-      ctx = canvas.getContext("2d");
-    ctx.font = font + "px Arial";
+      ctx = canvas.getContext("2d"),
+      style = selectedStyle();
+    // Match the original text's horizontal metrics where possible, since a
+    // substitute font may otherwise make dense invoice and report text wider.
+    ctx.save();
+    const unchangedFace =
+      style.family === l.family &&
+      style.weight === l.weight &&
+      style.italic === l.italic;
+    let widthFactor = 1;
+    if (key && unchangedFace) {
+      ctx.font = fontCSS(l, l.font);
+      const naturalWidth = ctx.measureText(l.text).width;
+      widthFactor =
+        l.widthFactor ||
+        (naturalWidth > 0 ? Math.min(2, Math.max(0.5, l.w / naturalWidth)) : 1);
+    }
+    ctx.font = fontCSS(style, font);
+    const w = ctx.measureText(field.value).width * widthFactor;
+    ctx.restore();
     add({
+      id: key || "added-" + nextTextId++,
       page,
       tool,
       x: l.x,
       y: l.y,
       font,
       text: field.value,
-      w: ctx.measureText(field.value).width,
-      color: ink.value,
-      original: key,
-      prev: key ? l : null,
+      w,
+      widthFactor,
+      ...style,
+      prev: key
+        ? {
+            x: l.x,
+            y: l.y,
+            font: l.font,
+            w: l.w,
+            ascent: l.ascent,
+            descent: l.descent,
+            background: appearance.background,
+          }
+        : null,
     });
     entry.close();
   };
 }
-$("form button").onclick = () => entry.close();
+$("#entry-cancel").onclick = () => entry.close();
 function point(e) {
   const r = paper.getBoundingClientRect();
   return {
@@ -405,12 +525,19 @@ function draw(ctx, a) {
   if (a.text) {
     const l = a.prev;
     if (l) {
-      ctx.fillStyle = "white";
-      ctx.fillRect(l.x - 1, l.y - l.font * 0.88, l.w + 2, l.font * 1.13);
+      ctx.fillStyle = l.background || "#ffffff";
+      ctx.fillRect(
+        l.x - 0.6,
+        l.y - l.font * (l.ascent || 0.9) - 0.6,
+        l.w + 1.2,
+        l.font * ((l.ascent || 0.9) + (l.descent || 0.23)) + 1.2,
+      );
     }
-    ctx.font = a.font + "px Arial";
+    ctx.font = fontCSS(a, a.font);
     ctx.fillStyle = a.color;
-    ctx.fillText(a.text, a.x, a.y);
+    ctx.translate(a.x, a.y);
+    ctx.scale(a.widthFactor || 1, 1);
+    ctx.fillText(a.text, 0, 0);
   } else {
     const start = a.points[0],
       end = a.points.at(-1);
