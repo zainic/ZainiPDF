@@ -16,13 +16,20 @@ const types = {
   ".svg": "image/svg+xml",
   ".woff2": "font/woff2",
   ".wasm": "application/wasm",
+  ".webmanifest": "application/manifest+json",
+  ".png": "image/png",
+  ".webp": "image/webp",
 };
+let simulatedVersion = null;
 const server = createServer(async (req, res) => {
   try {
     const path = new URL(req.url, "http://localhost").pathname;
     if (!path.startsWith("/ZainiPDF/")) throw Error("not found");
     const name = path.slice("/ZainiPDF/".length) || "index.html";
-    if (name !== "index.html" && !/^(assets|pdfjs)\//.test(name))
+    if (
+      !["index.html", "sw.js", "manifest.webmanifest"].includes(name) &&
+      !/^(assets|pdfjs|icons)\//.test(name)
+    )
       throw Error("not found");
     const file = resolve(dir, name);
     if (!file.startsWith(dir + "/")) throw Error("not found");
@@ -30,7 +37,19 @@ const server = createServer(async (req, res) => {
       "Content-Type",
       types[extname(file)] || "application/octet-stream",
     );
-    res.end(await readFile(file));
+    const bytes = await readFile(file);
+    if (name === "sw.js" && simulatedVersion) {
+      res.end(
+        bytes
+          .toString()
+          .replace(
+            /const VERSION = "[^"]+";/,
+            'const VERSION = "' + simulatedVersion + '";',
+          ),
+      );
+    } else {
+      res.end(bytes);
+    }
   } catch {
     res.statusCode = 404;
     res.end("Not found");
@@ -291,9 +310,129 @@ try {
   await drop.click("#home");
   await drop.click("#sample");
   await drop.waitForSelector('[title="Project proposal"]');
+  // The installable app must work with the network fully disabled, including
+  // lazy-loaded PDF engines, fonts, the worker, and local PDF export.
+  const offlineContext = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+  });
+  const offline = await offlineContext.newPage();
+  monitor(offline);
+  await offline.goto(url);
+  await offline.waitForSelector("#offline-status.ready", { timeout: 45000 });
+  const installation = await offline.evaluate(async () => {
+    const manifest = await fetch("./manifest.webmanifest").then((r) =>
+      r.json(),
+    );
+    const cacheName = (await caches.keys()).find((k) =>
+      k.startsWith("zainipdf:"),
+    );
+    const keys = (await (await caches.open(cacheName)).keys()).map(
+      (r) => r.url,
+    );
+    const icon = await fetch(manifest.icons[0].src);
+    return {
+      manifest,
+      keys,
+      iconOk: icon.ok,
+      controlled: !!navigator.serviceWorker.controller,
+    };
+  });
+  assert.equal(installation.manifest.display, "standalone");
+  assert.equal(installation.manifest.scope, "./");
+  assert(installation.controlled && installation.iconOk);
+  assert(
+    installation.keys.some((k) => k.includes("pdf.worker.min")) &&
+      installation.keys.length > 100,
+  );
+  await offlineContext.setOffline(true);
+  await offline.reload();
+  await offline.waitForSelector("#startup", { state: "hidden" });
+  await offline.waitForSelector(
+    "#offline-status.ready:text('Working offline')",
+  );
+  await offline.setInputFiles("[type=file]", file);
+  await offline.waitForSelector('[title="Uploaded document"]');
+  // Mobile tool dock must sit below the document.
+  const dock = await offline.locator("#editor nav").boundingBox();
+  const view = await offline.locator("#view").boundingBox();
+  assert(dock.y >= view.y + view.height - 1);
+  await offline.tap('[title="Uploaded document"]');
+  assert.equal(
+    await offline.getAttribute("#text-bold", "aria-pressed"),
+    "true",
+  );
+  await offline.fill("[type=text]", "Offline edit");
+  await offline.tap("form .primary");
+  await offline.waitForSelector('[title="Offline edit"]');
+  await offline.tap('[data-tool="pan"]');
+  assert.equal(
+    await offline.getAttribute('[data-tool="pan"]', "aria-pressed"),
+    "true",
+  );
+  await offline.tap("#save");
+  await offline.waitForSelector("#export-info");
+  const offlineDownload = offline.waitForEvent("download");
+  await offline.tap("#export-download");
+  const offlinePdf = await readFile(await (await offlineDownload).path());
+  assert.equal((await PDFDocument.load(offlinePdf)).getPageCount(), 2);
+  const cachedUserFiles = await offline.evaluate(async () => {
+    const entries = await Promise.all(
+      (await caches.keys()).map(async (key) =>
+        (await (await caches.open(key)).keys()).map((request) => request.url),
+      ),
+    );
+    return entries
+      .flat()
+      .filter(
+        (url) =>
+          url.includes("user-document.pdf") ||
+          url.includes("edited.pdf") ||
+          url.startsWith("blob:"),
+      );
+  });
+  assert.deepEqual(cachedUserFiles, []);
+  await offlineContext.close();
+
+  // A new release waits until the user chooses Update from the homepage.
+  await drop.click("#home");
+  await drop.waitForSelector("#offline-status.ready", { timeout: 45000 });
+  const oldCache = await drop.evaluate(async () =>
+    (await caches.keys()).find((key) => key.startsWith("zainipdf:")),
+  );
+  assert(oldCache);
+  simulatedVersion = "test-next-release";
+  await drop.evaluate(async () =>
+    (await navigator.serviceWorker.getRegistration()).update(),
+  );
+  await drop.waitForSelector("#app-update", { timeout: 45000 });
+  await drop.click("#app-update");
+  await drop.waitForFunction(
+    async () => {
+      const keys = await caches.keys();
+      const reg = await navigator.serviceWorker.getRegistration();
+      return (
+        keys.some((key) => key.endsWith(":test-next-release")) &&
+        !!navigator.serviceWorker.controller &&
+        !reg.waiting &&
+        document.querySelector("#app-update").hidden
+      );
+    },
+    undefined,
+    { timeout: 45000 },
+  );
+  await drop.waitForSelector("#offline-status.ready", { timeout: 45000 });
+  assert(
+    await drop.evaluate(
+      async (key) => (await caches.keys()).includes(key),
+      oldCache,
+    ),
+    "previous build cache retained for open tabs",
+  );
   assert.deepEqual(errors, []);
   console.log(
-    "Passed: hosted under /ZainiPDF/, real file chooser, drag and drop, mobile upload, empty-file recovery, sample, bold/italic/font family/colour preservation, undo/redo, navigation, PDF export.",
+    "Passed: hosted under /ZainiPDF/, real file chooser, drag and drop, mobile upload, empty-file recovery, sample, bold/italic/font family/colour preservation, undo/redo, navigation, PDF export, mobile PWA installation, offline upload/edit/export, and safe app update.",
   );
 } finally {
   await browser.close();

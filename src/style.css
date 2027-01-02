@@ -1489,3 +1489,247 @@ main {
     opacity: 0.28;
   }
 }
+
+/* Installable mobile app controls and touch workspace. */
+.app-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 17px;
+}
+.app-actions:has(> [hidden]:nth-child(1)):has(> [hidden]:nth-child(2)):has(
+    > [hidden]:nth-child(3)
+  ) {
+  display: none;
+}
+#install-app,
+#app-update {
+  color: var(--accent);
+  border-color: var(--border);
+  padding: 9px 12px;
+}
+.dark #install-app,
+.dark #app-update {
+  background: linear-gradient(125deg, #12283a, #1e1a36);
+  box-shadow: inset 0 0 12px #39f8df17;
+}
+.dark #install-app:hover,
+.dark #app-update:hover {
+  border-color: var(--accent);
+  box-shadow: 0 0 9px #49ffe35c;
+}
+#offline-status {
+  color: var(--sub);
+  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 3px;
+}
+#offline-status::before {
+  content: "";
+  height: 7px;
+  width: 7px;
+  border-radius: 50%;
+  background: #c6aa45;
+}
+#offline-status.ready::before {
+  background: var(--accent);
+  box-shadow: 0 0 9px var(--accent);
+}
+.install-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  border-top: 1px solid var(--line);
+  padding: 13px 0;
+}
+.install-step svg {
+  color: var(--accent);
+  margin-top: 3px;
+}
+.install-step p {
+  margin: 4px 0 0;
+}
+#install-close {
+  margin-top: 13px;
+}
+.export-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.export-actions > button:not(.primary) {
+  border: 1px solid var(--line);
+}
+#export-name {
+  overflow-wrap: anywhere;
+}
+.mobile-label {
+  display: none;
+}
+.tools-main,
+.tools-secondary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.tools-secondary {
+  border-left: 1px solid var(--line);
+  padding-left: 8px;
+}
+body:has([data-tool="pan"].active) #paper {
+  touch-action: auto;
+  cursor: grab;
+}
+body:has([data-tool="pan"].active) #targets {
+  pointer-events: none;
+}
+#paper {
+  scroll-margin: 12px;
+}
+.installed-app main {
+  min-height: calc(
+    100dvh - var(--header-height) - env(safe-area-inset-top, 0px)
+  );
+}
+header {
+  padding-top: env(safe-area-inset-top, 0px);
+  height: calc(var(--header-height) + env(safe-area-inset-top, 0px));
+}
+#editor {
+  height: calc(100dvh - var(--header-height) - env(safe-area-inset-top, 0px));
+}
+@media (max-width: 850px) {
+  .mobile-label {
+    display: inline;
+  }
+  .desktop-label {
+    display: none;
+  }
+  .app-actions {
+    margin-top: 15px;
+  }
+  #install-app,
+  #app-update {
+    min-height: 44px;
+  }
+  .hero-visual {
+    height: clamp(180px, 46vw, 320px);
+  }
+  .installed-app .hero-visual {
+    min-height: 145px;
+    height: clamp(145px, 38vw, 250px);
+  }
+  .installed-app main {
+    padding-bottom: max(26px, env(safe-area-inset-bottom, 0px));
+  }
+  #editor {
+    overflow: hidden;
+  }
+  #hint {
+    order: 0;
+    padding: 9px 12px;
+  }
+  #view {
+    order: 1;
+    overscroll-behavior: contain;
+  }
+  #editor footer {
+    order: 2;
+    border-bottom: 0;
+  }
+  #editor nav {
+    order: 3;
+    flex-direction: column;
+    gap: 6px;
+    padding: 7px max(8px, env(safe-area-inset-right, 0px))
+      max(8px, env(safe-area-inset-bottom, 0px))
+      max(8px, env(safe-area-inset-left, 0px));
+    flex-wrap: nowrap;
+    border-bottom: 0;
+    border-top: 1px solid var(--border);
+  }
+  .tools-main {
+    display: grid;
+    width: 100%;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 4px;
+  }
+  #editor nav button {
+    min-height: 44px;
+    flex-direction: column;
+    gap: 3px;
+    padding: 5px 2px;
+    font-size: 10px;
+    white-space: nowrap;
+  }
+  #editor nav .tools-main button {
+    min-height: 55px;
+  }
+  #editor nav svg {
+    width: 19px;
+    height: 19px;
+  }
+  .tools-secondary {
+    width: 100%;
+    padding: 0;
+    border: 0;
+    display: flex;
+    gap: 6px;
+  }
+  #editor nav .tools-secondary button {
+    flex: 0 1 72px;
+    flex-direction: row;
+    justify-content: center;
+    min-height: 36px;
+    padding: 6px;
+    font-size: 11px;
+  }
+  .tools-secondary input[type="color"] {
+    width: 44px;
+    min-height: 36px;
+  }
+  #editor footer button {
+    min-height: 40px;
+    min-width: 39px;
+  }
+  #entry,
+  #install-info,
+  #export-info {
+    max-height: 85dvh;
+    overflow: auto;
+  }
+  .export-actions button {
+    min-height: 46px;
+  }
+  .dark #editor nav {
+    box-shadow: 0 -4px 20px #2de9ce23;
+  }
+}
+@media (max-width: 380px) {
+  #editor nav button {
+    font-size: 9px;
+  }
+  #editor nav .tools-main button {
+    min-height: 52px;
+  }
+  nav .tools-main {
+    gap: 3px;
+  }
+}
+
+#export-info,
+#install-info {
+  width: min(420px, 94vw);
+}
+#export-error {
+  color: #ff98b3;
+  font-size: 13px;
+}
+body:not(.dark) #export-error {
+  color: #991b38;
+}

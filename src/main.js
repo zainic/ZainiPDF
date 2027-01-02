@@ -20,7 +20,12 @@ import {
   Redo2,
   ChevronLeft,
   ChevronRight,
+  Smartphone,
+  Share2,
+  RefreshCw,
+  Hand,
 } from "lucide";
+import { initPwa } from "./pwa.js";
 import worker from "pdfjs-dist/legacy/build/pdf.worker.min.mjs?url";
 import {
   detectTypography,
@@ -49,6 +54,10 @@ const icons = {
   Redo2,
   ChevronLeft,
   ChevronRight,
+  Smartphone,
+  Share2,
+  RefreshCw,
+  Hand,
 };
 function theme(dark) {
   document.body.classList.toggle("dark", dark);
@@ -88,6 +97,7 @@ let pdf,
   reader,
   page = 1,
   zoom = 1,
+  autoFit = true,
   tool = "edit",
   actions = [],
   future = [],
@@ -306,21 +316,28 @@ function resize() {
   $("#zoom").textContent = Math.round(zoom * 100) + "%";
 }
 function fit() {
+  autoFit = true;
   zoom = Math.min(820, $("#view").clientWidth - 30) / base.v.width;
   resize();
 }
 $("#zoom").onclick = fit;
+window.addEventListener("resize", () => {
+  if (autoFit && base && !$("#editor").hidden && !busy) fit();
+});
 $("#minus").onclick = () => {
+  autoFit = false;
   zoom = Math.max(0.15, zoom / 1.2);
   resize();
 };
 $("#plus").onclick = () => {
+  autoFit = false;
   zoom = Math.min(6, zoom * 1.2);
   resize();
 };
 $("#prev").onclick = () => run(() => load(page - 1));
 $("#next").onclick = () => run(() => load(page + 1));
 const hints = {
+  pan: "Swipe to move around the page. Use + and − to zoom.",
   edit: "Click a line to replace its text.",
   text: "Click anywhere to add text.",
   highlight: "Drag across text to highlight it.",
@@ -336,13 +353,15 @@ for (const b of document.querySelectorAll("[data-tool]"))
 function refresh() {
   $("#undo").disabled = !actions.length;
   $("#redo").disabled = !future.length;
-  for (const b of document.querySelectorAll("[data-tool]"))
+  for (const b of document.querySelectorAll("[data-tool]")) {
     b.classList.toggle("active", tool === b.dataset.tool);
+    b.setAttribute("aria-pressed", String(tool === b.dataset.tool));
+  }
   $("#hint").textContent =
     tool === "edit" && !lines.length
       ? "No horizontal text detected. Use Whiteout and Add text."
       : hints[tool];
-  ink.hidden = ["cover", "highlight"].includes(tool);
+  ink.hidden = ["cover", "highlight", "pan"].includes(tool);
   targets.replaceChildren();
   if (tool === "edit") {
     const current = new Map(lines.map((l) => [l.id, l]));
@@ -351,6 +370,7 @@ function refresh() {
     for (const [key, l] of current) {
       const b = document.createElement("button");
       b.title = l.text;
+      b.setAttribute("aria-label", "Edit text: " + l.text);
       b.dataset.weight = l.weight || 400;
       b.dataset.italic = !!l.italic;
       const { width, height } = base.v;
@@ -503,11 +523,19 @@ function point(e) {
     y: ((e.clientY - r.top) * base.v.height) / r.height,
   };
 }
+let textTap = null;
 paper.onpointerdown = (e) => {
-  if (tool === "edit" || e.button !== 0 || stroke) return;
+  if (
+    tool === "edit" ||
+    tool === "pan" ||
+    e.button !== 0 ||
+    stroke ||
+    !e.isPrimary
+  )
+    return;
   const pos = point(e);
   if (tool === "text") {
-    input(pos);
+    textTap = { id: e.pointerId, x: e.clientX, y: e.clientY, pos };
     return;
   }
   paper.setPointerCapture(e.pointerId);
@@ -519,6 +547,16 @@ paper.onpointermove = (e) => {
   paint();
 };
 paper.onpointerup = (e) => {
+  if (textTap?.id === e.pointerId) {
+    const tap = textTap;
+    textTap = null;
+    if (
+      tool === "text" &&
+      Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 10
+    )
+      input(tap.pos);
+    return;
+  }
   if (stroke?.id !== e.pointerId) return;
   const a = stroke;
   stroke = null;
@@ -526,8 +564,11 @@ paper.onpointerup = (e) => {
   add(a);
 };
 paper.onpointercancel = () => {
-  stroke = null;
-  paint();
+  textTap = null;
+  if (stroke) {
+    stroke = null;
+    paint();
+  }
 };
 function draw(ctx, a) {
   ctx.save();
@@ -573,6 +614,35 @@ function paint() {
   for (const a of actions) if (a.page === page) draw(ctx, a);
   if (stroke) draw(ctx, stroke);
 }
+let preparedFile = null;
+function downloadFile(file) {
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(file);
+  link.download = file.name;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+}
+const exportInfo = $("#export-info");
+$("#export-download").onclick = () => {
+  if (preparedFile) downloadFile(preparedFile);
+};
+$("#export-share").onclick = async () => {
+  if (!preparedFile) return;
+  try {
+    await navigator.share({ files: [preparedFile], title: preparedFile.name });
+  } catch (error) {
+    if (error.name !== "AbortError") {
+      $("#export-error").textContent = "Sharing failed. Use Save PDF instead.";
+      $("#export-error").hidden = false;
+    }
+  }
+};
+$("#export-close").onclick = () => exportInfo.close();
+exportInfo.addEventListener("close", () => {
+  preparedFile = null;
+});
 $("#save").onclick = () =>
   run(async () => {
     const doc = await lib.PDFDocument.load(bytes);
@@ -581,23 +651,39 @@ $("#save").onclick = () =>
       const ctx = c.getContext("2d");
       ctx.scale(scale, scale);
       for (const a of actions) if (a.page === n) draw(ctx, a);
-      const img = await doc.embedPng(
-        await (await new Promise((resolve) => c.toBlob(resolve))).arrayBuffer(),
+      const png = await new Promise((resolve) =>
+        c.toBlob(resolve, "image/png"),
       );
+      if (!png) throw new Error("Could not create the edited page image.");
+      const img = await doc.embedPng(await png.arrayBuffer());
       doc.removePage(n - 1);
       doc
         .insertPage(n - 1, [v.width, v.height])
         .drawImage(img, { x: 0, y: 0, width: v.width, height: v.height });
     }
-    const link = document.createElement("a");
-    link.href = URL.createObjectURL(
-      new Blob([await doc.save()], { type: "application/pdf" }),
+    const file = new File(
+      [await doc.save()],
+      $("#filename").textContent.replace(/\.pdf$/i, "") + "-edited.pdf",
+      { type: "application/pdf" },
     );
-    link.download =
-      $("#filename").textContent.replace(/\.pdf$/i, "") + "-edited.pdf";
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 30000);
-  });
+    if (
+      matchMedia("(max-width: 850px)").matches ||
+      document.body.classList.contains("installed-app")
+    ) {
+      preparedFile = file;
+      $("#export-name").textContent = file.name;
+      $("#export-error").hidden = true;
+      let shareable = false;
+      try {
+        shareable = !!navigator.canShare?.({ files: [file] });
+      } catch {}
+      $("#export-share").hidden = !shareable;
+      exportInfo.showModal();
+    } else {
+      downloadFile(file);
+    }
+  }, "Preparing your PDF…");
 
 $("#choose").disabled = $("#sample").disabled = false;
 $("#startup").hidden = true;
+initPwa();
