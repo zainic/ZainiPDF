@@ -1,0 +1,397 @@
+* {
+  box-sizing: border-box;
+}
+:root {
+  --bg: #f9f9ff;
+  --card: #fff;
+  --ink: #19182e;
+  --sub: #68697e;
+  --accent: #6944ed;
+  --line: #e8e7f1;
+  --dots: #dad7f77a;
+  --hover: #f1edff;
+  --border: #b7a7ff;
+}
+.dark {
+  --bg: #141322;
+  --card: #201e33;
+  --ink: #faf9ff;
+  --sub: #bebbd4;
+  --accent: #ad94ff;
+  --line: #37344c;
+  --hover: #393155;
+  --dots: #49436166;
+  --border: #826ace;
+  color-scheme: dark;
+}
+body {
+  margin: 0;
+  color: var(--ink);
+  background:
+    radial-gradient(var(--dots) 0.9px, transparent 1px) center/22px 22px,
+    radial-gradient(ellipse at center, #8d66ff12, transparent 70%),
+    var(--bg);
+  font:
+    15px "Inter Variable",
+    sans-serif;
+  min-height: 100dvh;
+}
+[hidden] {
+  display: none !important;
+}
+button,
+header,
+nav,
+footer,
+small {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+}
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+button {
+  background: none;
+  border: none;
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-weight: 550;
+  cursor: pointer;
+  transition: 0.18s;
+}
+button:hover,
+.active {
+  color: var(--accent);
+  background: var(--hover);
+}
+button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+svg {
+  width: 19px;
+  height: 19px;
+}
+header,
+nav,
+footer {
+  background: var(--card);
+  border-bottom: 1px solid var(--line);
+}
+header {
+  height: 78px;
+  padding: 0 5%;
+}
+#home {
+  padding: 0;
+  font-size: 25px;
+  letter-spacing: -1.2px;
+  font-weight: 800;
+  gap: 0;
+  background: none;
+  color: inherit;
+}
+#home img {
+  margin-right: 9px;
+}
+span:not(#page) {
+  color: var(--accent);
+}
+.grow {
+  flex: 1;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-align: center;
+}
+#help {
+  font-size: 14px;
+}
+#theme {
+  border: 1px solid var(--line);
+  padding: 10px;
+}
+main {
+  text-align: center;
+  padding: clamp(45px, 9vh, 120px) 18px 35px;
+}
+h1,
+h2,
+p {
+  margin: 0;
+}
+h1 {
+  font-size: clamp(42px, 6vw, 68px);
+  letter-spacing: -0.058em;
+  font-weight: 780;
+}
+h1 span {
+  position: relative;
+}
+h1 svg {
+  position: absolute;
+  left: 0;
+  bottom: -0.06em;
+  width: 104%;
+  height: auto;
+}
+p {
+  color: var(--sub);
+  line-height: 1.6;
+}
+main p {
+  font-size: clamp(15px, 2vw, 18px);
+  margin: 18px auto 36px;
+  letter-spacing: -0.25px;
+}
+#drop {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  margin: auto;
+  max-width: 710px;
+  border-radius: 26px;
+  background: var(--card);
+  box-shadow:
+    0 15px 45px #4026a010,
+    0 3px 8px #4026a009;
+  outline: 2px dashed var(--border);
+  outline-offset: -13px;
+  padding: 39px 16px 34px;
+}
+#drop.over {
+  background: var(--hover);
+  outline-color: var(--accent);
+}
+h2 {
+  font-size: 25px;
+  letter-spacing: -0.9px;
+  margin: 13px 0 22px;
+}
+.primary {
+  background: linear-gradient(#7854fa, #6035e5);
+  color: white;
+  box-shadow:
+    0 4px 9px #5526df30,
+    inset 0 1px 2px #ffffff4d;
+  padding: 12px 20px;
+  font-weight: 620;
+}
+.primary:hover {
+  background: #5730dc;
+  color: white;
+  transform: translateY(-1px);
+}
+#choose {
+  width: 226px;
+  height: 55px;
+  font-size: 17px;
+  border-radius: 13px;
+  gap: 11px;
+}
+#choose svg {
+  width: 21px;
+  height: 21px;
+}
+#sample {
+  font-size: 14px;
+  color: var(--accent);
+  margin-top: 13px;
+}
+#sample svg,
+small svg {
+  width: 16px;
+  height: 16px;
+}
+small {
+  margin-top: 25px;
+  color: var(--sub);
+  font-size: 14px;
+}
+dialog {
+  color: inherit;
+  background: var(--card);
+  border: 0;
+  max-width: min(430px, 94%);
+  padding: 26px;
+  border-radius: 20px;
+}
+dialog::backdrop {
+  background: #100b3066;
+}
+dialog p {
+  margin: 16px 0;
+}
+form > * {
+  display: inline-flex;
+}
+form input {
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+}
+form label {
+  align-items: center;
+  gap: 6px;
+  margin-right: 12px;
+}
+input[type="text"] {
+  width: 100%;
+  margin-bottom: 18px;
+}
+input[type="number"] {
+  width: 78px;
+}
+output {
+  position: fixed;
+  bottom: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 14px 20px;
+  border-radius: 12px;
+  background: #292343;
+  color: white;
+  z-index: 3;
+}
+#editor {
+  height: calc(100dvh - 78px);
+  display: flex;
+  flex-direction: column;
+}
+nav {
+  padding: 8px;
+  flex-wrap: wrap;
+  gap: 3px;
+  font-size: 14px;
+}
+nav button {
+  padding: 10px;
+}
+input[type="color"] {
+  width: 32px;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+#hint {
+  text-align: center;
+  padding: 10px;
+  font-size: 13px;
+  color: var(--sub);
+}
+#view {
+  flex: 1;
+  overflow: auto;
+  padding: 12px 14px 28px;
+}
+#paper {
+  position: relative;
+  margin: auto;
+  box-shadow: 0 4px 24px #100b3022;
+  touch-action: none;
+  cursor: crosshair;
+}
+canvas {
+  width: 100%;
+  display: block;
+}
+#targets,
+#targets button {
+  position: absolute;
+  inset: 0;
+}
+#targets button {
+  border-radius: 0;
+  padding: 0;
+  cursor: text;
+}
+#targets button:hover {
+  background: #7744ff20;
+  outline: 1px solid #7956ff;
+}
+footer {
+  border-top: 1px solid var(--line);
+  padding: 6px;
+  font-size: 14px;
+}
+#minus {
+  margin-left: 22px;
+}
+@media (max-width: 720px) {
+  header {
+    padding: 0 12px;
+    gap: 3px;
+    height: 64px;
+  }
+  #home {
+    font-size: 21px;
+  }
+  #home img {
+    width: 26px;
+    margin-right: 6px;
+  }
+  #help {
+    font-size: 13px;
+    padding: 8px;
+    gap: 5px;
+  }
+  #theme {
+    padding: 7px;
+  }
+  #editor {
+    height: calc(100dvh - 64px);
+  }
+  body:has(#editor:not([hidden])) :is(#filename, #theme) {
+    display: none;
+  }
+  #save {
+    margin-left: auto;
+    font-size: 13px;
+    padding: 10px;
+  }
+  body:has(#editor:not([hidden])) #help {
+    font-size: 0;
+  }
+  nav button {
+    font-size: 11px;
+    flex-direction: column;
+    padding: 5px;
+    gap: 3px;
+  }
+  footer {
+    gap: 0;
+  }
+  main p {
+    max-width: 340px;
+  }
+  #drop {
+    padding: 30px 10px;
+  }
+  #drop img {
+    width: 190px;
+  }
+}
+body:has([data-tool="edit"].active) #paper,
+body:has([data-tool="text"].active) #paper {
+  touch-action: auto;
+}
+output {
+  width: max-content;
+  max-width: 90vw;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+output.error {
+  background: #9e1744;
+  color: white;
+}
+#startup {
+  font-size: 13px;
+  max-width: 570px;
+  margin: 18px auto 0;
+}
