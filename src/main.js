@@ -1,4 +1,5 @@
-import "@fontsource-variable/inter";
+import "@fontsource-variable/space-grotesk";
+import "@fontsource-variable/oxanium";
 import {
   createIcons,
   CircleHelp,
@@ -54,19 +55,27 @@ function theme(dark) {
   $("#theme").innerHTML = dark
     ? '<i data-lucide="sun"></i>'
     : '<i data-lucide="moon"></i>';
+  $("#theme").setAttribute(
+    "aria-label",
+    dark ? "Switch to light theme" : "Switch to dark theme",
+  );
+  $("#theme").title = dark ? "Switch to light theme" : "Switch to dark theme";
+  document.querySelector('meta[name="theme-color"]').content = dark
+    ? "#090b11"
+    : "#ecf0ec";
   createIcons({ icons });
 }
 // Private browsing and embedded browsers may deny storage access.
 try {
-  theme(localStorage.getItem("theme") === "dark");
+  theme(localStorage.getItem("zaini-cyberpunk-theme") !== "light");
 } catch {
-  theme(false);
+  theme(true);
 }
 $("#theme").onclick = () => {
   const dark = !document.body.classList.contains("dark");
   theme(dark);
   try {
-    localStorage.setItem("theme", dark ? "dark" : "light");
+    localStorage.setItem("zaini-cyberpunk-theme", dark ? "dark" : "light");
   } catch {
     // Theme still works if this browser does not allow local storage.
   }

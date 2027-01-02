@@ -96,6 +96,16 @@ try {
   });
   await p.goto(url);
   await p.waitForSelector("#startup", { state: "hidden" });
+  assert(
+    await p.locator("body").evaluate((e) => e.classList.contains("dark")),
+    "cyberpunk dark theme is the default",
+  );
+  await p.click("#theme");
+  assert(
+    await p.locator("body").evaluate((e) => !e.classList.contains("dark")),
+    "light theme toggle works",
+  );
+  await p.click("#theme");
   // Choose a real file using the browser's file picker.
   const chooser = p.waitForEvent("filechooser");
   await p.click("#choose");
@@ -216,6 +226,11 @@ try {
   monitor(mobile);
   await mobile.goto(url);
   await mobile.waitForSelector("#startup", { state: "hidden" });
+  await mobile.evaluate(() => document.fonts.ready);
+  assert(
+    await mobile.evaluate(() => document.body.scrollWidth <= innerWidth),
+    "mobile homepage fits the viewport",
+  );
   await mobile.setInputFiles("[type=file]", {
     name: "empty.pdf",
     mimeType: "application/pdf",
