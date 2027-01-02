@@ -395,3 +395,69 @@ output.error {
   max-width: 570px;
   margin: 18px auto 0;
 }
+#entry {
+  width: min(480px, 94vw);
+  max-width: 94vw;
+}
+#entry form {
+  display: block;
+}
+#entry input[type="text"] {
+  font-size: 18px;
+}
+.text-format {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+.text-format label {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--sub);
+}
+.text-format select {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 9px 6px;
+  max-width: 100%;
+  font: inherit;
+  color: var(--ink);
+  background: var(--bg);
+  min-height: 41px;
+}
+.text-format .font-control {
+  flex: 1 1 145px;
+  min-width: 0;
+}
+.text-format .font-control select {
+  width: 100%;
+}
+.text-format button {
+  min-width: 39px;
+  min-height: 41px;
+  border: 1px solid var(--line);
+  font-size: 17px;
+}
+.text-format button[aria-pressed="true"] {
+  background: var(--hover);
+  color: var(--accent);
+  border-color: var(--accent);
+}
+#text-color {
+  width: 41px;
+  height: 41px;
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.entry-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
