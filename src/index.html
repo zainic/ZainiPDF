@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>ZainiPDF — Online PDF Editor</title>
+    <link rel="icon" href="./logo.svg" />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <header>
+      <button id="home" aria-label="ZainiPDF home">
+        <img src="./logo.svg" width="32" alt="" />Zaini<span>PDF</span>
+      </button>
+      <div class="grow" id="filename"></div>
+      <button id="help"><i data-lucide="circle-help"></i>How it works</button>
+      <button id="theme" aria-label="Toggle dark mode">
+        <i data-lucide="moon"></i>
+      </button>
+      <button
+        title="Edited pages will be saved as images"
+        class="primary"
+        id="save"
+        hidden
+      >
+        <i data-lucide="download"></i>Download
+      </button>
+    </header>
+    <main>
+      <h1>
+        Edit your
+        <span
+          >PDF<svg viewBox="0 0 140 14">
+            <path
+              d="M3 11Q56 -2 136 6"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="5"
+              stroke-linecap="round"
+            /></svg
+        ></span>
+      </h1>
+      <p>Replace text, highlight, draw, and sign — right in your browser.</p>
+      <section id="drop">
+        <img src="./folder.svg" width="220" alt="" />
+        <h2>Drop your PDF here</h2>
+        <button id="choose" class="primary" disabled>
+          <i data-lucide="upload"></i>Choose PDF
+        </button>
+        <button id="sample" disabled>
+          <i data-lucide="file-text"></i>Try a sample PDF<i
+            data-lucide="arrow-right"
+          ></i>
+        </button>
+      </section>
+      <p id="startup" role="status">
+        Loading editor… If this does not disappear, refresh or check that the
+        built website is deployed.
+      </p>
+      <noscript><p>Enable JavaScript to edit PDFs.</p></noscript>
+      <small
+        ><i data-lucide="lock-keyhole"></i> Your files stay on your
+        device</small
+      >
+    </main>
+    <input hidden type="file" accept=".pdf,application/pdf" />
+    <section id="editor" hidden>
+      <nav>
+        <button data-tool="edit">
+          <i data-lucide="text-cursor-input"></i>Edit text
+        </button>
+        <button data-tool="text"><i data-lucide="type"></i>Add text</button>
+        <button data-tool="highlight">
+          <i data-lucide="highlighter"></i>Highlight
+        </button>
+        <button data-tool="draw"><i data-lucide="pencil"></i>Draw</button>
+        <button data-tool="sign"><i data-lucide="signature"></i>Sign</button>
+        <button data-tool="cover"><i data-lucide="eraser"></i>Whiteout</button>
+        <input
+          type="color"
+          value="#211c38"
+          title="Ink color"
+          aria-label="Ink color"
+        />
+        <button id="undo" title="Undo"><i data-lucide="undo-2"></i></button>
+        <button id="redo" title="Redo"><i data-lucide="redo-2"></i></button>
+      </nav>
+      <div id="hint"></div>
+      <div id="view">
+        <div id="paper">
+          <canvas></canvas>
+          <div id="targets"></div>
+        </div>
+      </div>
+      <footer>
+        <button id="prev" aria-label="Previous page">
+          <i data-lucide="chevron-left"></i></button
+        ><span id="page"></span
+        ><button id="next" aria-label="Next page">
+          <i data-lucide="chevron-right"></i>
+        </button>
+        <button id="minus" aria-label="Zoom out">−</button
+        ><button id="zoom" title="Fit width"></button
+        ><button id="plus" aria-label="Zoom in">+</button>
+      </footer>
+    </section>
+    <dialog id="info">
+      <h2>How it works</h2>
+      <p>
+        1. Choose a PDF or try the sample. Your document stays in this browser.
+      </p>
+      <p>
+        2. Click a text line to replace it, or select a tool and click or drag
+        on the page. For scans, use Whiteout and Add text.
+      </p>
+      <p>
+        3. Download your copy before leaving. Edited pages become images, so
+        their text, links and forms lose interactivity. Replacement text uses a
+        substitute font.
+      </p>
+      <button class="primary">Got it</button>
+    </dialog>
+    <dialog id="entry">
+      <form>
+        <h2>Edit text</h2>
+        <input required aria-label="Text" type="text" /><label
+          >Size
+          <input type="number" required min="1" max="500" step="any" /></label
+        ><button type="button">Cancel</button
+        ><button class="primary">Apply</button>
+      </form>
+    </dialog>
+    <output role="status" aria-live="polite" hidden></output>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

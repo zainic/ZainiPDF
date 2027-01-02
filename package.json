@@ -4,8 +4,9 @@
   "description": "",
   "scripts": {
     "test": "node test.mjs",
-    "dev": "vite",
-    "build": "vite build --base=./"
+    "dev": "node scripts/prepare-assets.mjs && vite",
+    "build": "node scripts/prepare-assets.mjs && vite build",
+    "publish-root": "npm run build && node scripts/publish-root.mjs"
   },
   "keywords": [],
   "author": "",
